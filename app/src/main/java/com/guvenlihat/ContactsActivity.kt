@@ -44,14 +44,14 @@ class ContactsActivity : Activity() {
 
         val root = Ui.column(this, 16)
         root.setBackgroundColor(Ui.BG)
-        root.addView(Ui.label(this, if (pickMode) "Kişi Seçin" else "Rehber", 30f, Ui.TEXT, bold = true))
+        root.addView(Ui.label(this, if (pickMode) tr("Kişi Seçin") else tr("Rehber"), 30f, Ui.TEXT, bold = true))
 
         if (!pickMode) {
-            root.addView(Ui.button(this, "+  Yeni Kişi Ekle", Ui.GREEN, 24f) { addContact() })
+            root.addView(Ui.button(this, tr("+  Yeni Kişi Ekle"), Ui.GREEN, 24f) { addContact() })
         }
 
         search = EditText(this)
-        search.hint = "İsim ile ara..."
+        search.hint = tr("İsim ile ara...")
         search.textSize = 24f
         search.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
         root.addView(search)
@@ -60,7 +60,7 @@ class ContactsActivity : Activity() {
         val scroll = Ui.scroll(this, list)
         scroll.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         root.addView(scroll)
-        root.addView(Ui.button(this, "Geri", Ui.GRAY, 20f) { finish() })
+        root.addView(Ui.button(this, tr("Geri"), Ui.GRAY, 20f) { finish() })
         setContentView(root)
         Ui.edgeToEdge(this, root)
 
@@ -112,7 +112,7 @@ class ContactsActivity : Activity() {
 
     /** Karşılaştırma için sade hâl: Türkçe küçük harf, ç/ğ/ı/ö/ş/ü yerine düz harf, işaretler boşluk. */
     private fun plain(s: String): String {
-        val lower = s.lowercase(java.util.Locale("tr"))
+        val lower = s.lowercase(L.locale)
         val sb = StringBuilder()
         for (ch in lower) {
             sb.append(
@@ -150,12 +150,12 @@ class ContactsActivity : Activity() {
     private fun render(query: String) {
         list.removeAllViews()
         if (!PhoneUtils.hasContactsPermission(this)) {
-            list.addView(Ui.label(this, "Rehbere erişim izni yok. Ailenizden ayarları yapmasını isteyin.", 22f, Ui.RED))
+            list.addView(Ui.label(this, tr("Rehbere erişim izni yok. Ailenizden ayarları yapmasını isteyin."), 22f, Ui.RED))
             return
         }
         val shown = search(query).take(300)
         if (shown.isEmpty()) {
-            list.addView(Ui.label(this, "Kişi bulunamadı.", 22f, Ui.GRAY))
+            list.addView(Ui.label(this, tr("Kişi bulunamadı."), 22f, Ui.GRAY))
             return
         }
         for (e in shown) {
@@ -164,7 +164,7 @@ class ContactsActivity : Activity() {
             val item = if (e.hasName) {
                 Ui.listItem(this, avatar, e.name, e.number) { onTap(e) }
             } else {
-                Ui.listItem(this, avatar, e.number, "İsimsiz Kayıt") { onTap(e) }
+                Ui.listItem(this, avatar, e.number, tr("İsimsiz Kayıt")) { onTap(e) }
             }
             list.addView(item)
         }
@@ -179,9 +179,9 @@ class ContactsActivity : Activity() {
         Ui.actions(
             this, if (e.hasName) "${e.name}\n${e.number}" else e.number,
             listOf(
-                Triple("📞  Ara", Ui.GREEN) { CallFlow.start(this, e.number) },
-                Triple("✏️  Düzenle", Ui.BLUE) { editContact(e) },
-                Triple("🗑  Sil", Ui.RED) { confirmDelete(e) },
+                Triple(tr("📞  Ara"), Ui.GREEN) { CallFlow.start(this, e.number) },
+                Triple(tr("✏️  Düzenle"), Ui.BLUE) { editContact(e) },
+                Triple(tr("🗑  Sil"), Ui.RED) { confirmDelete(e) },
             ),
         )
     }
@@ -207,16 +207,16 @@ class ContactsActivity : Activity() {
 
     private fun confirmDelete(e: Entry) {
         if (!PhoneUtils.has(this, Manifest.permission.WRITE_CONTACTS)) {
-            Ui.info(this, "İzin yok", "Kişi silme izni verilmemiş. Ailenizden ayarları yapmasını isteyin.")
+            Ui.info(this, tr("İzin yok"), tr("Kişi silme izni verilmemiş. Ailenizden ayarları yapmasını isteyin."))
             return
         }
-        Ui.ask(this, "Kişiyi sil", "${e.title} rehberden silinsin mi?\n\nBu işlem geri alınamaz.", yes = "Sil") {
+        Ui.ask(this, tr("Kişiyi sil"), tr("{0} rehberden silinsin mi?\n\nBu işlem geri alınamaz.", e.title), yes = tr("Sil")) {
             val ok = try {
                 contentResolver.delete(lookupUri(e), null, null) > 0
             } catch (ex: Exception) {
                 false
             }
-            Toast.makeText(this, if (ok) "${e.title} silindi" else "Silinemedi", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, if (ok) "${e.title} silindi" else tr("Silinemedi"), Toast.LENGTH_LONG).show()
             all = load()
             render(search.text.toString())
             ContactsWatcher.checkInBackground(this)
@@ -227,7 +227,7 @@ class ContactsActivity : Activity() {
         try {
             startActivity(i)
         } catch (e: Exception) {
-            Toast.makeText(this, "Kişiler uygulaması açılamadı", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr("Kişiler uygulaması açılamadı"), Toast.LENGTH_LONG).show()
         }
     }
 }

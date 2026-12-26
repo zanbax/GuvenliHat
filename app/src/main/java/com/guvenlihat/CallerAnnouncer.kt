@@ -26,13 +26,23 @@ object CallerAnnouncer : TextToSpeech.OnInitListener {
         }
     }
 
+    /** Dil değişince ses motoru yeni dille yeniden kurulur. */
+    fun reload(ctx: Context) {
+        try {
+            tts?.shutdown()
+        } catch (e: Exception) {
+        }
+        tts = null
+        init(ctx)
+    }
+
     override fun onInit(status: Int) {
         val engine = tts
         if (status != TextToSpeech.SUCCESS || engine == null) {
             turkishReady = false
             return
         }
-        val r = engine.setLanguage(Locale("tr", "TR"))
+        val r = engine.setLanguage(Locale(L.code, L.current.country))
         turkishReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
         engine.setAudioAttributes(
             AudioAttributes.Builder()
@@ -77,12 +87,12 @@ object CallerAnnouncer : TextToSpeech.OnInitListener {
 
     /** Arayana göre okunacak cümle. */
     fun sentenceFor(ctx: Context, number: String?, unknown: Boolean): String {
-        if (number.isNullOrBlank()) return "Gizli numara arıyor"
+        if (number.isNullOrBlank()) return tr("Gizli numara arıyor")
         val name = PhoneUtils.contactName(ctx, number) ?: PhoneUtils.safeName(Prefs(ctx), number)
         return when {
-            name != null -> "$name arıyor"
-            unknown -> "Dikkat. Rehberde kayıtlı olmayan bir numara arıyor"
-            else -> "Bir numara arıyor"
+            name != null -> tr("{0} arıyor", name)
+            unknown -> tr("Dikkat. Rehberde kayıtlı olmayan bir numara arıyor")
+            else -> tr("Bir numara arıyor")
         }
     }
 }

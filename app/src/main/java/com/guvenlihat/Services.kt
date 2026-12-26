@@ -13,6 +13,8 @@ import android.telecom.InCallService
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        L.init(this)
+        PhoneUtils.initRegion(this)
         CallNotification.createChannels(this)
         ContactsWatcher.register(this)
         ContactsWatcher.checkInBackground(this)

@@ -24,19 +24,19 @@ object CallNotification {
     fun createChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        val incoming = NotificationChannel(CH_INCOMING, "Gelen aramalar", NotificationManager.IMPORTANCE_HIGH).apply {
+        val incoming = NotificationChannel(CH_INCOMING, tr("Gelen aramalar"), NotificationManager.IMPORTANCE_HIGH).apply {
             // Zil sesini sistem çalıyor
             setSound(null, null)
             enableVibration(false)
             setShowBadge(false)
         }
-        val ongoing = NotificationChannel(CH_ONGOING, "Devam eden arama", NotificationManager.IMPORTANCE_LOW).apply {
+        val ongoing = NotificationChannel(CH_ONGOING, tr("Devam eden arama"), NotificationManager.IMPORTANCE_LOW).apply {
             setShowBadge(false)
         }
-        val missed = NotificationChannel(CH_MISSED, "Cevapsız aramalar", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        val missed = NotificationChannel(CH_MISSED, tr("Cevapsız aramalar"), NotificationManager.IMPORTANCE_DEFAULT).apply {
             setShowBadge(true)
         }
-        val care = NotificationChannel(CH_CARE, "Konum paylaşımı bilgisi", NotificationManager.IMPORTANCE_LOW).apply {
+        val care = NotificationChannel(CH_CARE, tr("Konum paylaşımı bilgisi"), NotificationManager.IMPORTANCE_LOW).apply {
             setShowBadge(false)
             setSound(null, null)
             enableVibration(false)
@@ -71,7 +71,7 @@ object CallNotification {
         }
         b.setSmallIcon(R.drawable.ic_call)
             .setContentTitle(title)
-            .setContentText(if (ringing) "Gelen arama" else "Görüşme sürüyor")
+            .setContentText(if (ringing) tr("Gelen arama") else tr("Görüşme sürüyor"))
             .setOngoing(true)
             .setContentIntent(openPi)
             .setCategory(Notification.CATEGORY_CALL)
@@ -83,11 +83,11 @@ object CallNotification {
             val answerIntent = Intent(ctx, InCallActivity::class.java)
                 .setAction(InCallActivity.ACTION_ANSWER)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            b.addAction(action(ctx, "Aç", PendingIntent.getActivity(ctx, 2, answerIntent, FLAGS)))
-            b.addAction(action(ctx, "Reddet", hangupIntent(ctx)))
+            b.addAction(action(ctx, tr("Aç"), PendingIntent.getActivity(ctx, 2, answerIntent, FLAGS)))
+            b.addAction(action(ctx, tr("Reddet"), hangupIntent(ctx)))
         } else {
             b.setPriority(Notification.PRIORITY_LOW)
-            b.addAction(action(ctx, "Kapat", hangupIntent(ctx)))
+            b.addAction(action(ctx, tr("Kapat"), hangupIntent(ctx)))
         }
         try {
             nm.notify(ID, b.build())
@@ -166,8 +166,8 @@ object MissedCalls {
             Notification.Builder(ctx)
         }
         b.setSmallIcon(R.drawable.ic_call)
-            .setContentTitle(if (count == 1) "Cevapsız arama" else "$count cevapsız arama")
-            .setContentText(if (count == 1) prefs.missedLastName else "Son: ${prefs.missedLastName}")
+            .setContentTitle(if (count == 1) tr("Cevapsız arama") else tr("{0} cevapsız arama", count))
+            .setContentText(if (count == 1) prefs.missedLastName else tr("Son: {0}", prefs.missedLastName))
             .setNumber(count)
             .setAutoCancel(true)
             .setContentIntent(pi)

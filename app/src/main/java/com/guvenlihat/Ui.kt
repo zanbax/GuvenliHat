@@ -23,7 +23,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import java.util.Locale
 
 /** Büyük, okunaklı, yaşlı dostu arayüz parçaları (XML yerine kodla). */
 object Ui {
@@ -188,7 +187,7 @@ object Ui {
     /** İsmin baş harfi (Türkçe büyük harf: i → İ). */
     fun initial(name: String): String {
         val c = name.trim().firstOrNull { it.isLetterOrDigit() } ?: return "?"
-        return c.toString().uppercase(Locale("tr"))
+        return c.toString().uppercase(L.locale)
     }
 
     /** Yuvarlak rozet: rehberde fotoğraf varsa fotoğraf, yoksa renkli zeminde baş harf. */
@@ -284,7 +283,7 @@ object Ui {
 
     /** Büyük yazılı Evet/Hayır penceresi. */
     fun ask(
-        act: Activity, title: String, message: String, yes: String, no: String = "Vazgeç", onYes: () -> Unit,
+        act: Activity, title: String, message: String, yes: String, no: String = tr("Vazgeç"), onYes: () -> Unit,
     ) {
         val body = label(act, message, 22f)
         val p = dp(act, 20)
@@ -329,7 +328,7 @@ object Ui {
         } else {
             buttons.forEach { list.addView(it) }
         }
-        box.addView(button(act, "Vazgeç", GRAY, 22f) { dialog.dismiss() })
+        box.addView(button(act, tr("Vazgeç"), GRAY, 22f) { dialog.dismiss() })
         dialog.show()
         lightDialog(dialog)
     }
@@ -338,7 +337,7 @@ object Ui {
         val body = label(act, message, 22f)
         val p = dp(act, 20)
         body.setPadding(p, p, p, p)
-        val dialog = AlertDialog.Builder(act).setTitle(title).setView(body).setPositiveButton("Tamam", null).showLight()
+        val dialog = AlertDialog.Builder(act).setTitle(title).setView(body).setPositiveButton(tr("Tamam"), null).showLight()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.textSize = 22f
     }
 }
@@ -356,8 +355,8 @@ object CallFlow {
 
         if (!emergency && prefs.redialBlockedUntil(PhoneUtils.key(number)) > 0) {
             Ui.info(
-                act, "Aranamaz",
-                "Bu numarayla görüşmeniz güvenliğiniz için kesildi. Bir süre aranamaz.\n\nLütfen önce bir yakınınızı arayın.",
+                act, tr("Aranamaz"),
+                tr("Bu numarayla görüşmeniz güvenliğiniz için kesildi. Bir süre aranamaz.\n\nLütfen önce bir yakınınızı arayın."),
             )
             return
         }
@@ -368,14 +367,12 @@ object CallFlow {
         val name = PhoneUtils.contactName(act, number) ?: PhoneUtils.safeName(prefs, number)
         if (name == null && PhoneUtils.isKnown(act, number) == false) {
             Ui.ask(
-                act, "Dikkat!",
-                "$number rehberinizde kayıtlı değil.\n\n" +
-                    "Bu numaradaki kişi sizden para, şifre veya kod isterse " +
-                    "hemen kapatın.\n\nYine de aransın mı?",
-                yes = "Ara",
+                act, tr("Dikkat!"),
+                tr("{0} rehberinizde kayıtlı değil.\n\nBu numaradaki kişi sizden para, şifre veya kod isterse hemen kapatın.\n\nYine de aransın mı?", number),
+                yes = tr("Ara"),
             ) { PhoneUtils.placeCall(act, number) }
         } else {
-            Ui.ask(act, "Arama", "${name ?: number} aransın mı?", yes = "Ara") {
+            Ui.ask(act, tr("Arama"), tr("{0} aransın mı?", name ?: number), yes = tr("Ara")) {
                 PhoneUtils.placeCall(act, number)
             }
         }

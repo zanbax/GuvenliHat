@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 28
         versionName = "0.10.10"
+        buildConfigField("boolean", "LANG_TEST", "false")
     }
 
     // Sabit imza anahtarı: her yeni APK eskisinin üzerine güncelleme olarak kurulabilsin.
@@ -81,6 +82,19 @@ android {
             buildConfigField("boolean", "LEGACY", "false")
             buildConfigField("String", "APP_NAME", "\"WeAreNear\"")
             resValue("string", "app_name", "WeAreNear")
+        }
+        // Dil denemesi: Play sürümünün yanına ayrı uygulama olarak kurulur, İngilizce açılır.
+        // Çevirileri okutmak içindir; mağazaya yüklenmez.
+        create("dil") {
+            dimension = "dagitim"
+            applicationId = "app.wearenear.dil"
+            versionCode = 1
+            versionName = "0.12.0-dil1"
+            buildConfigField("boolean", "CARE_FEATURES", "false")
+            buildConfigField("boolean", "LANG_TEST", "true")
+            buildConfigField("boolean", "LEGACY", "false")
+            buildConfigField("String", "APP_NAME", "\"WeAreNear\"")
+            resValue("string", "app_name", "WeAreNear Test")
         }
         create("legacy") {
             dimension = "dagitim"

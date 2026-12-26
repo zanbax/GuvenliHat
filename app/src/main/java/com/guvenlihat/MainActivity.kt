@@ -77,7 +77,9 @@ class MainActivity : Activity() {
         val first = Prefs(this)
         first.initSetupState()
         if (first.consentAt == 0L) {
-            if (!BuildConfig.LEGACY && !first.ownerConfirmed && !Setup.isDefaultDialer(this)) {
+            if (!BuildConfig.LEGACY && first.language.isEmpty()) {
+                askLanguage()
+            } else if (!BuildConfig.LEGACY && !first.ownerConfirmed && !Setup.isDefaultDialer(this)) {
                 if (!relativeChosen) askWhosePhone()
             } else {
                 showConsent()
@@ -114,13 +116,13 @@ class MainActivity : Activity() {
         val fresh = !BuildConfig.LEGACY && !Prefs(this).setupDone
         titles.addView(
             Ui.label(
-                this, if (ok) "✓ Koruma Açık" else if (fresh) "Kurulum bekliyor" else "⚠ Kurulum Tamamlanmadı",
+                this, if (ok) tr("✓ Koruma Açık") else if (fresh) tr("Kurulum bekliyor") else tr("⚠ Kurulum Tamamlanmadı"),
                 19f, if (ok) Ui.GREEN else if (fresh) Ui.AMBER else Ui.RED, bold = true,
             ),
         )
         row.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        val family = Ui.label(this, "⚙ Aile", 17f, Ui.SECONDARY)
+        val family = Ui.label(this, tr("⚙ Aile"), 17f, Ui.SECONDARY)
         family.background = Ui.cardBackground(this, Ui.BG, Ui.BORDER)
         val p = Ui.dp(this, 10)
         family.setPadding(p, Ui.dp(this, 6), p, Ui.dp(this, 6))
@@ -129,11 +131,11 @@ class MainActivity : Activity() {
         header.addView(row)
         val prefs = Prefs(this)
         if (!BuildConfig.LEGACY && !prefs.setupDone && prefs.consentAt > 0L) {
-            header.addView(Ui.button(this, "Kuruluma devam et", Ui.GREEN, 22f) {
+            header.addView(Ui.button(this, tr("Kuruluma devam et"), Ui.GREEN, 22f) {
                 startActivity(Intent(this, SettingsActivity::class.java))
             })
         } else if (!ok && !fresh) {
-            header.addView(Ui.label(this, "Ailenizden yardım isteyin.", 17f, Ui.RED))
+            header.addView(Ui.label(this, tr("Ailenizden yardım isteyin."), 17f, Ui.RED))
         }
 
     }
@@ -151,19 +153,19 @@ class MainActivity : Activity() {
         if (prefs.helpButtonEnabled) {
             val since = System.currentTimeMillis() - prefs.helpSentAt
             if (since in 0 until 10 * 60_000L) {
-                val box = Ui.label(this, "🆘 Yardım çağrısı gönderildi.\nYakınlarınıza haber verildi.", 20f, Ui.RED_DARK, bold = true)
+                val box = Ui.label(this, tr("🆘 Yardım çağrısı gönderildi.\nYakınlarınıza haber verildi."), 20f, Ui.RED_DARK, bold = true)
                 val p = Ui.dp(this, 14)
                 box.setPadding(p, p, p, p)
                 box.background = Ui.cardBackground(this, Ui.RED_TINT, Ui.RED, 2)
                 content.addView(box)
-                content.addView(Ui.button(this, "Yanlışlıkla bastım, sorun yok", Ui.GRAY, 20f) { cancelHelp() })
+                content.addView(Ui.button(this, tr("Yanlışlıkla bastım, sorun yok"), Ui.GRAY, 20f) { cancelHelp() })
             } else {
                 content.addView(helpButton())
             }
         }
 
         if (CallManager.hasCalls()) {
-            content.addView(Ui.button(this, "Görüşmeye Dön", Ui.GREEN, 26f) {
+            content.addView(Ui.button(this, tr("Görüşmeye Dön"), Ui.GREEN, 26f) {
                 startActivity(Intent(this, InCallActivity::class.java))
             })
         }
@@ -174,31 +176,31 @@ class MainActivity : Activity() {
             if (prefs.relaxActive) {
                 val left = (prefs.relaxUntil - System.currentTimeMillis()) / 60_000L + 1
                 val box = Ui.label(
-                    this, "⏳ Rehberde kayıtlı olmayan numaralar da arayabilir.\nKalan süre: $left dakika", 21f, Ui.TEXT, bold = true,
+                    this, tr("⏳ Rehberde kayıtlı olmayan numaralar da arayabilir.\nKalan süre: {0} dakika", left), 21f, Ui.TEXT, bold = true,
                 )
                 val p = Ui.dp(this, 14)
                 box.setPadding(p, p, p, p)
                 box.background = Ui.cardBackground(this, Ui.YELLOW, Ui.YELLOW)
                 content.addView(box)
-                content.addView(Ui.button(this, "Beklemeyi Bitir", Ui.RED, 22f) {
+                content.addView(Ui.button(this, tr("Beklemeyi Bitir"), Ui.RED, 22f) {
                     CallManager.stopRelax(this)
                     build()
                 })
             } else {
                 content.addView(
-                    Ui.soften(Ui.button(this, "⏳  Arama Bekliyorum", Ui.AMBER, 22f) { askRelax() }, Ui.AMBER_TINT, Ui.AMBER),
+                    Ui.soften(Ui.button(this, tr("⏳  Arama Bekliyorum"), Ui.AMBER, 22f) { askRelax() }, Ui.AMBER_TINT, Ui.AMBER),
                 )
             }
         }
 
-        content.addView(Ui.label(this, "Yakınlarım", 20f, Ui.SECONDARY, bold = true).apply {
+        content.addView(Ui.label(this, tr("Yakınlarım"), 20f, Ui.SECONDARY, bold = true).apply {
             setPadding(0, Ui.dp(this@MainActivity, 10), 0, Ui.dp(this@MainActivity, 4))
         })
 
         val people = people(prefs)
         if (people.isEmpty()) {
             content.addView(
-                Ui.label(this, "Aileniz ayarlardan yakınlarınızı ekleyebilir.", 19f, Ui.SECONDARY),
+                Ui.label(this, tr("Aileniz ayarlardan yakınlarınızı ekleyebilir."), 19f, Ui.SECONDARY),
             )
             return
         }
@@ -221,11 +223,11 @@ class MainActivity : Activity() {
         if (!Setup.isDefaultDialer(this) || prefs.stepState("notify_ask").isNotEmpty()) return
         val box = Ui.column(this, 14)
         box.background = Ui.cardBackground(this, Ui.GREEN_TINT, Ui.GREEN_TINT)
-        box.addView(Ui.label(this, "Bir arama engellenince ailenize haber verelim mi?", 20f, Ui.TEXT, bold = true))
-        box.addView(Ui.button(this, "Evet, haber verin", Ui.GREEN, 22f) {
+        box.addView(Ui.label(this, tr("Bir arama engellenince ailenize haber verelim mi?"), 20f, Ui.TEXT, bold = true))
+        box.addView(Ui.button(this, tr("Evet, haber verin"), Ui.GREEN, 22f) {
             startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_ENABLE_NOTIFY, true))
         })
-        val later = Ui.label(this, "Şimdi değil", 18f, Ui.SECONDARY)
+        val later = Ui.label(this, tr("Şimdi değil"), 18f, Ui.SECONDARY)
         later.gravity = Gravity.CENTER
         later.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12))
         later.setOnClickListener {
@@ -242,22 +244,20 @@ class MainActivity : Activity() {
         val buttons = mutableListOf<View>()
         if (BuildConfig.LEGACY) {
             if (!newInstalled) {
-                text = "🎉 Güvenli Hat'ın yeni adı: WeAreNear\n\n" +
-                    "Size gönderilen WeAreNear dosyasını kurun. Kurana kadar bu uygulama sizi korumaya devam eder."
+                text = tr("🎉 Güvenli Hat'ın yeni adı: WeAreNear\n\nSize gönderilen WeAreNear dosyasını kurun. Kurana kadar bu uygulama sizi korumaya devam eder.")
             } else if (Setup.isDefaultDialer(this)) {
-                text = "✅ WeAreNear kuruldu.\n\nŞimdi WeAreNear uygulamasını açıp kurulumu tamamlayın. " +
-                    "Kurulum bitince bu eski uygulamayı kaldırabilirsiniz."
-                buttons += Ui.button(this, "WeAreNear'ı Aç", Ui.GREEN, 22f) { Migration.launch(this, Migration.NEW_PACKAGE) }
+                text = tr("✅ WeAreNear kuruldu.\n\nŞimdi WeAreNear uygulamasını açıp kurulumu tamamlayın. Kurulum bitince bu eski uygulamayı kaldırabilirsiniz.")
+                buttons += Ui.button(this, tr("WeAreNear'ı Aç"), Ui.GREEN, 22f) { Migration.launch(this, Migration.NEW_PACKAGE) }
             } else {
-                text = "✅ Artık WeAreNear sizi koruyor.\n\nBu eski uygulamayı kaldırabilirsiniz."
-                buttons += Ui.button(this, "WeAreNear'ı Aç", Ui.GREEN, 22f) { Migration.launch(this, Migration.NEW_PACKAGE) }
-                buttons += Ui.button(this, "Eski Uygulamayı Kaldır", Ui.GRAY, 20f) {
+                text = tr("✅ Artık WeAreNear sizi koruyor.\n\nBu eski uygulamayı kaldırabilirsiniz.")
+                buttons += Ui.button(this, tr("WeAreNear'ı Aç"), Ui.GREEN, 22f) { Migration.launch(this, Migration.NEW_PACKAGE) }
+                buttons += Ui.button(this, tr("Eski Uygulamayı Kaldır"), Ui.GRAY, 20f) {
                     Migration.openAppDetails(this, Migration.OLD_PACKAGE)
                 }
             }
         } else if (Migration.oldAppStillInstalled(this) && Setup.isDefaultDialer(this)) {
-            text = "Eski Güvenli Hat uygulaması hâlâ telefonda. Artık gerek yok, kaldırabilirsiniz."
-            buttons += Ui.button(this, "Eski Uygulamayı Kaldır", Ui.GRAY, 20f) {
+            text = tr("Eski Güvenli Hat uygulaması hâlâ telefonda. Artık gerek yok, kaldırabilirsiniz.")
+            buttons += Ui.button(this, tr("Eski Uygulamayı Kaldır"), Ui.GRAY, 20f) {
                 Migration.openAppDetails(this, Migration.OLD_PACKAGE)
             }
         } else {
@@ -336,13 +336,13 @@ class MainActivity : Activity() {
         name.maxLines = 2
         card.addView(name)
         if (person.safe) {
-            val tag = Ui.label(this, "🛡 Güvenli", 16f, Ui.GREEN)
+            val tag = Ui.label(this, tr("🛡 Güvenli"), 16f, Ui.GREEN)
             tag.setPadding(0, 0, 0, 0)
             card.addView(tag)
         }
         card.isClickable = true
         card.setOnClickListener {
-            Ui.ask(this, "Arama", "${person.name} aransın mı?", yes = "Ara") {
+            Ui.ask(this, tr("Arama"), tr("{0} aransın mı?", person.name), yes = tr("Ara")) {
                 PhoneUtils.placeCall(this, person.number)
             }
         }
@@ -360,6 +360,30 @@ class MainActivity : Activity() {
     /** Bu açılışta "Benim, yakınıma kuracağım" seçildi: paylaşımdan dönünce soru tekrar sorulmasın. */
     private var relativeChosen = false
 
+    /** İlk açılış: dil seçimi. Başlık ve dil adları çevrilmez; herkes kendi dilini bayrağından ve adından bulur. */
+    private fun askLanguage() {
+        if (consentShowing) return
+        consentShowing = true
+        val box = Ui.column(this, 20)
+        box.addView(Ui.label(this, "🌐 Choose your language", 23f, bold = true))
+        val dialog = android.app.AlertDialog.Builder(this).setView(Ui.scroll(this, box)).setCancelable(false).create()
+        // Telefonun dili listedeyse en üstte dursun
+        val phone = java.util.Locale.getDefault().language
+        for (l in L.LANGS.sortedByDescending { it.code == phone }) {
+            val color = if (l.code == L.code) Ui.GREEN else Ui.GRAY
+            val b = Ui.button(this, "${l.flag}   ${l.name}", color, 20f) {
+                dialog.dismiss()
+                consentShowing = false
+                L.choose(this, l.code)
+                recreate()
+            }
+            b.minHeight = Ui.dp(this, 58)
+            box.addView(b)
+        }
+        dialog.show()
+        Ui.lightDialog(dialog)
+    }
+
     /**
      * Reklamı gören evlat uygulamayı çoğu zaman kendi telefonuna yükler. İlk açılışta sorulur:
      * korunacak kişinin telefonuysa normal kurulum; değilse annesine link gönderme ya da
@@ -369,16 +393,16 @@ class MainActivity : Activity() {
         if (consentShowing) return
         consentShowing = true
         val box = Ui.column(this, 20)
-        box.addView(Ui.label(this, "Hangi telefonu koruyalım?", 25f, bold = true))
-        box.addView(Ui.label(this, "${BuildConfig.APP_NAME}, korunacak telefona kurulur.", 19f))
+        box.addView(Ui.label(this, tr("Hangi telefonu koruyalım?"), 25f, bold = true))
+        box.addView(Ui.label(this, tr("{0}, korunacak telefona kurulur.", BuildConfig.APP_NAME), 19f))
         val dialog = android.app.AlertDialog.Builder(this).setView(Ui.scroll(this, box)).setCancelable(false).create()
-        box.addView(Ui.button(this, "Bu telefonu", Ui.GREEN, 21f) {
+        box.addView(Ui.button(this, tr("Bu telefonu"), Ui.GREEN, 21f) {
             dialog.dismiss()
             consentShowing = false
             Prefs(this).ownerConfirmed = true
             showConsent()
         })
-        box.addView(Ui.button(this, "Yakınımın telefonunu", Ui.GRAY, 19f) {
+        box.addView(Ui.button(this, tr("Yakınımın telefonunu"), Ui.GRAY, 19f) {
             dialog.dismiss()
             consentShowing = false
             relativeChosen = true
@@ -391,24 +415,21 @@ class MainActivity : Activity() {
     private fun showInstallForRelative() {
         consentShowing = true
         android.app.AlertDialog.Builder(this)
-            .setTitle("Yakınınızın telefonuna kurun")
+            .setTitle(tr("Yakınınızın telefonuna kurun"))
             .setMessage(
-                "Kurulum yaklaşık 5 dakika sürer ve yakınınızın telefonunda yapılır.\n\n" +
-                    "• Linki ona gönderin, ziyaretinizde birlikte kurun.\n" +
-                    "• Ya da ziyaret gününüz için takvime hatırlatma ekleyin.\n\n" +
-                    "Kurulum rehberleri: wearenear.app",
+                tr("Kurulum yaklaşık 5 dakika sürer ve yakınınızın telefonunda yapılır.\n\n• Linki ona gönderin, ziyaretinizde birlikte kurun.\n• Ya da ziyaret gününüz için takvime hatırlatma ekleyin.\n\nKurulum rehberleri: wearenear.app"),
             )
             .setCancelable(true)
             .setOnCancelListener { consentShowing = false }
-            .setPositiveButton("Linki gönder") { _, _ ->
+            .setPositiveButton(tr("Linki gönder")) { _, _ ->
                 consentShowing = false
                 shareToRelative()
             }
-            .setNegativeButton("Takvime hatırlatma") { _, _ ->
+            .setNegativeButton(tr("Takvime hatırlatma")) { _, _ ->
                 consentShowing = false
                 addVisitReminder()
             }
-            .setNeutralButton("Yine de bu telefonda kur") { _, _ ->
+            .setNeutralButton(tr("Yine de bu telefonda kur")) { _, _ ->
                 consentShowing = false
                 Prefs(this).ownerConfirmed = true
                 showConsent()
@@ -419,17 +440,15 @@ class MainActivity : Activity() {
     private fun shareToRelative() {
         val url = "https://play.google.com/store/apps/details?id=app.wearenear" +
             "&referrer=utm_source%3Duygulama%26utm_medium%3Dyakinina_gonder"
-        val text = "WeAreNear'ı telefonuna kuralım: rehberde kayıtlı olmayan numaralar seni arayamayacak, " +
-            "şüpheli bir durumda bana haber gelecek. Ücretsiz ve reklamsız. Bu linke dokunup Yükle'ye basman yeterli, " +
-            "ayarlarını birlikte yaparız: $url"
+        val text = tr("WeAreNear'ı telefonuna kuralım: rehberde kayıtlı olmayan numaralar seni arayamayacak, şüpheli bir durumda bana haber gelecek. Ücretsiz ve reklamsız. Bu linke dokunup Yükle'ye basman yeterli, ayarlarını birlikte yaparız: {0}", url)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
         try {
-            startActivity(Intent.createChooser(send, "Gönder"))
+            startActivity(Intent.createChooser(send, tr("Gönder")))
         } catch (e: Exception) {
-            Ui.info(this, "Gönderilemedi", "Paylaşılacak uygulama bulunamadı.")
+            Ui.info(this, tr("Gönderilemedi"), tr("Paylaşılacak uygulama bulunamadı."))
         }
     }
 
@@ -445,17 +464,17 @@ class MainActivity : Activity() {
         val start = cal.timeInMillis
         val intent = Intent(Intent.ACTION_INSERT)
             .setData(android.provider.CalendarContract.Events.CONTENT_URI)
-            .putExtra(android.provider.CalendarContract.Events.TITLE, "Yakınımın telefonuna WeAreNear'ı kur")
+            .putExtra(android.provider.CalendarContract.Events.TITLE, tr("Yakınımın telefonuna WeAreNear'ı kur"))
             .putExtra(
                 android.provider.CalendarContract.Events.DESCRIPTION,
-                "Yaklaşık 5 dakika. Google Play'de WeAreNear. Kurulum rehberleri: https://wearenear.app",
+                tr("Yaklaşık 5 dakika. Google Play'de WeAreNear. Kurulum rehberleri: https://wearenear.app"),
             )
             .putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
             .putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, start + 30 * 60_000L)
         try {
             startActivity(intent)
         } catch (e: Exception) {
-            Ui.info(this, "Takvim açılamadı", "Telefonunuzda takvim uygulaması bulunamadı.")
+            Ui.info(this, tr("Takvim açılamadı"), tr("Telefonunuzda takvim uygulaması bulunamadı."))
         }
     }
 
@@ -468,13 +487,9 @@ class MainActivity : Activity() {
         consentShowing = true
         // Rehber ve arama kayıtlarının kullanıldığı burada yazmalı (Google Play belirgin açıklama şartı); silinmemeli.
         // Önce fayda, sonra sakin bir dille izinler (kullanıcı kararı, 26 Ara): ilk ekran korkutmasın.
-        val text = "• Rehberde kayıtlı olmayan numaralar sizi arayamaz, telefon hiç çalmaz.\n\n" +
-            "• Rehberde kayıtlı olmayan bir numarayı siz ararsanız ve görüşme uzarsa kapanır, seçtiğiniz yakınınız aranır.\n\n" +
-            "• Yakınınıza SMS ya da Telegram ile haber gider: rehberde kayıtlı olmayan numaralarla aramalar, " +
-            "rehbere yeni eklenen kişiler ve Yardım çağrıları.\n\n" +
-            "Bunun için rehber ve arama kayıtları kullanılır. Bilgileriniz sizinle aileniz arasında kalır."
+        val text = tr("• Rehberde kayıtlı olmayan numaralar sizi arayamaz, telefon hiç çalmaz.\n\n• Rehberde kayıtlı olmayan bir numarayı siz ararsanız ve görüşme uzarsa kapanır, seçtiğiniz yakınınız aranır.\n\n• Yakınınıza SMS ya da Telegram ile haber gider: rehberde kayıtlı olmayan numaralarla aramalar, rehbere yeni eklenen kişiler ve Yardım çağrıları.\n\nBunun için rehber ve arama kayıtları kullanılır. Bilgileriniz sizinle aileniz arasında kalır.")
         val box = Ui.column(this, 16)
-        box.addView(Ui.label(this, "Sizi yalnızca rehberinizdekiler arayabilir", 22f, Ui.GREEN_DARK, bold = true))
+        box.addView(Ui.label(this, tr("Sizi yalnızca rehberinizdekiler arayabilir"), 22f, Ui.GREEN_DARK, bold = true))
         val body = Ui.label(this, text, 17f)
         body.setLineSpacing(0f, 1.1f)
         // Yazı uzun kalırsa yazı kayar; düğmeler her telefonda ekranda kalır
@@ -483,26 +498,26 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
         )
         val dialog = android.app.AlertDialog.Builder(this).setView(box).setCancelable(false).create()
-        box.addView(Ui.button(this, "Kabul ediyorum", Ui.GREEN, 22f) {
+        box.addView(Ui.button(this, tr("Kabul ediyorum"), Ui.GREEN, 22f) {
             dialog.dismiss()
             consentShowing = false
             Prefs(this).consentAt = System.currentTimeMillis()
-            Prefs(this).addEvent("Korunan kişi bilgilendirme ekranını kabul etti.")
+            Prefs(this).addEvent(tr("Korunan kişi bilgilendirme ekranını kabul etti."))
             build()
             // Kurulum yarım kalmasın: kabul edilince doğrudan adım adım kuruluma geç
             if (!BuildConfig.LEGACY && !Prefs(this).setupDone) {
                 startActivity(Intent(this, SettingsActivity::class.java))
             }
         })
-        val no = Ui.label(this, "Şimdi değil", 17f, Ui.SECONDARY)
+        val no = Ui.label(this, tr("Şimdi değil"), 17f, Ui.SECONDARY)
         no.gravity = Gravity.CENTER
         no.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12))
         no.setOnClickListener {
             dialog.dismiss()
             consentShowing = false
             Ui.info(
-                this, "Dilediğiniz zaman başlayabilirsiniz",
-                "Koruma, siz kabul edince başlar. Uygulamayı yeniden açtığınızda buradan devam edersiniz.",
+                this, tr("Dilediğiniz zaman başlayabilirsiniz"),
+                tr("Koruma, siz kabul edince başlar. Uygulamayı yeniden açtığınızda buradan devam edersiniz."),
             )
         }
         box.addView(no)
@@ -555,9 +570,9 @@ class MainActivity : Activity() {
 
         val texts = LinearLayout(this)
         texts.orientation = LinearLayout.VERTICAL
-        val title = Ui.label(this, "Yardım", 30f, Color.WHITE, bold = true)
+        val title = Ui.label(this, tr("Yardım"), 30f, Color.WHITE, bold = true)
         title.setPadding(0, 0, 0, 0)
-        val hint = Ui.label(this, "3 saniye basılı tutun", 17f, Color.WHITE)
+        val hint = Ui.label(this, tr("3 saniye basılı tutun"), 17f, Color.WHITE)
         hint.setPadding(0, 0, 0, 0)
         texts.addView(title)
         texts.addView(hint)
@@ -576,7 +591,7 @@ class MainActivity : Activity() {
                             fill.layoutParams = fill.layoutParams.apply { width = (v.width * f).toInt() }
                             fill.requestLayout()
                             val left = 3 - (f * 3).toInt()
-                            hint.text = if (left > 0) "Bırakmayın... $left" else "Gönderiliyor"
+                            hint.text = if (left > 0) tr("Bırakmayın... {0}", left) else tr("Gönderiliyor")
                         }
                         addListener(object : AnimatorListenerAdapter() {
                             private var cancelled = false
@@ -597,14 +612,14 @@ class MainActivity : Activity() {
                     if (!done) {
                         fill.layoutParams = fill.layoutParams.apply { width = 0 }
                         fill.requestLayout()
-                        hint.text = "3 saniye basılı tutun"
+                        hint.text = tr("3 saniye basılı tutun")
                     }
                     true
                 }
                 else -> true
             }
         }
-        frame.contentDescription = "Yardım düğmesi. Yardım çağırmak için 3 saniye basılı tutun."
+        frame.contentDescription = tr("Yardım düğmesi. Yardım çağırmak için 3 saniye basılı tutun.")
         return frame
     }
 
@@ -630,16 +645,16 @@ class MainActivity : Activity() {
         val battery = CareMonitor.batteryText(this)
         Notifier.send(
             this,
-            "🆘 YARDIM İSTEDİ! Telefonundaki Yardım düğmesine bastı." +
-                (if (first != null) " ${first.name} aranıyor." else "") +
-                (if (withLocation) " Konum birkaç saniye içinde gelecek." else if (battery.isNotEmpty()) " $battery" else ""),
+            tr("🆘 YARDIM İSTEDİ! Telefonundaki Yardım düğmesine bastı.") +
+                (if (first != null) tr(" {0} aranıyor.", first.name) else "") +
+                (if (withLocation) tr(" Konum birkaç saniye içinde gelecek.") else if (battery.isNotEmpty()) " $battery" else ""),
             userInitiated = true,
         )
         if (withLocation) {
             val app = applicationContext
             CareMonitor.getLocation(app) { loc ->
                 Notifier.send(
-                    app, "🆘 Yardım isteyenin konumu: " + CareMonitor.locationText(loc) + " " + CareMonitor.batteryText(app),
+                    app, tr("🆘 Yardım isteyenin konumu: ") + CareMonitor.locationText(loc) + " " + CareMonitor.batteryText(app),
                     userInitiated = true,
                 )
             }
@@ -652,7 +667,7 @@ class MainActivity : Activity() {
         val prefs = Prefs(this)
         prefs.helpSentAt = 0L
         CallManager.cancelHelp()
-        Notifier.send(this, "✓ Yardım düğmesine yanlışlıkla basılmış, sorun yok.", userInitiated = true)
+        Notifier.send(this, tr("✓ Yardım düğmesine yanlışlıkla basılmış, sorun yok."), userInitiated = true)
         build()
     }
 
@@ -663,17 +678,17 @@ class MainActivity : Activity() {
         val missed = Prefs(this).missedCount
         // Her düğmenin kendi yumuşak rengi var: yaşlılar rengiyle de hatırlasın
         bottomBar.addView(
-            navTile(R.drawable.ic_nav_contacts, "Rehber", Ui.BLUE_TINT, Ui.BLUE, 0) {
+            navTile(R.drawable.ic_nav_contacts, tr("Rehber"), Ui.BLUE_TINT, Ui.BLUE, 0) {
                 startActivity(Intent(this, ContactsActivity::class.java))
             },
         )
         bottomBar.addView(
-            navTile(R.drawable.ic_nav_history, "Aramalar", Ui.PURPLE_TINT, Ui.PURPLE, missed) {
+            navTile(R.drawable.ic_nav_history, tr("Aramalar"), Ui.PURPLE_TINT, Ui.PURPLE, missed) {
                 startActivity(Intent(this, RecentsActivity::class.java))
             },
         )
         bottomBar.addView(
-            navTile(R.drawable.ic_nav_dialpad, "Tuşlar", Ui.AMBER_TINT, Ui.AMBER, 0) {
+            navTile(R.drawable.ic_nav_dialpad, tr("Tuşlar"), Ui.AMBER_TINT, Ui.AMBER, 0) {
                 startActivity(Intent(this, DialpadActivity::class.java))
             },
         )
@@ -742,16 +757,16 @@ class MainActivity : Activity() {
 
     private fun askRelax() {
         val options = listOf(15, 30, 45, 60).map { m ->
-            Triple<String, Int, () -> Unit>("$m Dakika", Ui.BLUE) {
+            Triple<String, Int, () -> Unit>(tr("{0} Dakika", m), Ui.BLUE) {
                 CallManager.startRelax(this, m)
                 build()
             }
         }
         Ui.actions(
             this,
-            "Hastane ya da kargo gibi bir arama mı bekliyorsunuz?",
+            tr("Hastane ya da kargo gibi bir arama mı bekliyorsunuz?"),
             options,
-            note = "Seçtiğiniz süre boyunca rehberde kayıtlı olmayanlar da arayabilir. Ailenize haber verilir.",
+            note = tr("Seçtiğiniz süre boyunca rehberde kayıtlı olmayanlar da arayabilir. Ailenize haber verilir."),
             twoColumns = true,
         )
     }
@@ -764,7 +779,7 @@ class MainActivity : Activity() {
             prefs.wasDefaultDialer = true
         } else if (prefs.wasDefaultDialer) {
             Notifier.send(
-                this, "DİKKAT: ${BuildConfig.APP_NAME} artık varsayılan telefon uygulaması değil, koruma kapalı!",
+                this, tr("DİKKAT: {0} artık varsayılan telefon uygulaması değil, koruma kapalı!", BuildConfig.APP_NAME),
                 throttleKey = "role_lost", throttleMs = 6 * 60 * 60_000L,
             )
         }

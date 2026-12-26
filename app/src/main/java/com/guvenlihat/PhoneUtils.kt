@@ -25,10 +25,29 @@ object PhoneUtils {
         return if (n.isNullOrBlank()) null else n
     }
 
-    /** Karşılaştırma anahtarı: son 10 hane (0532..., +90532..., 90532... aynı olur). */
+    /**
+     * Türkiye'de alan kodlu numara hep 10 hanedir. Başka ülkelerde ülke kodlu ve 0'lı yazım
+     * (+33 6..., 06...) 10. hanede ayrıştığı için son 9 hane karşılaştırılır.
+     */
+    @Volatile
+    private var keyDigits = 10
+
+    fun initRegion(ctx: Context) {
+        val sim = try {
+            ctx.getSystemService(android.telephony.TelephonyManager::class.java)?.simCountryIso?.lowercase(java.util.Locale.US)
+        } catch (e: Exception) {
+            null
+        }
+        keyDigits = if (sim.isNullOrEmpty() || sim == "tr") 10 else 9
+    }
+
+    /** Anahtarı mesajda gösterilecek hâle getirir (baştaki haneler anahtarda yok). */
+    fun shownKey(k: String): String = if (keyDigits == 10) "0$k" else if (k.length < keyDigits) k else "…$k"
+
+    /** Karşılaştırma anahtarı: son haneler (0532..., +90532..., 90532... aynı olur). */
     fun key(number: String?): String {
         val digits = number?.filter { it.isDigit() } ?: return ""
-        return if (digits.length > 10) digits.takeLast(10) else digits
+        return if (digits.length > keyDigits) digits.takeLast(keyDigits) else digits
     }
 
     @Suppress("DEPRECATION")
@@ -107,7 +126,7 @@ object PhoneUtils {
 
     /** Ekranda gösterilecek ad. */
     fun label(ctx: Context, number: String?): String {
-        if (number.isNullOrBlank()) return "Gizli numara"
+        if (number.isNullOrBlank()) return tr("Gizli numara")
         return contactName(ctx, number) ?: safeName(Prefs(ctx), number) ?: number
     }
 
@@ -164,6 +183,6 @@ object PhoneUtils {
         } catch (e: Exception) {
             null
         }
-        return if (label.isNullOrBlank()) "Hat ${index + 1}" else label
+        return if (label.isNullOrBlank()) tr("Hat {0}", index + 1) else label
     }
 }

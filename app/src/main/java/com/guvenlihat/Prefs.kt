@@ -7,7 +7,6 @@ import org.json.JSONObject
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 data class SafeContact(val name: String, val number: String)
 
@@ -28,12 +27,19 @@ class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences("guvenli_hat", Context.MODE_PRIVATE)
 
+    /** Seçilen uygulama dili ("" = henüz seçilmedi). Yazma hemen biter: ekran yeniden kurulmadan okunabilsin. */
+    var language: String
+        get() = sp.getString("language", "") ?: ""
+        set(value) {
+            sp.edit().putString("language", value).commit()
+        }
+
     /** Bildirimlerde görünen ad, örn. "Annem". */
     var protectedName: String
         get() = sp.getString("protected_name", "") ?: ""
         set(value) = sp.edit().putString("protected_name", value.trim()).apply()
 
-    val whoName: String get() = protectedName.ifBlank { "Korunan kişi" }
+    val whoName: String get() = protectedName.ifBlank { tr("Korunan kişi") }
 
     /** 0 = kapalı */
     var limitMinutes: Int
@@ -285,7 +291,7 @@ class Prefs(context: Context) {
 
     @Synchronized
     fun addEvent(text: String) {
-        val stamp = SimpleDateFormat("dd.MM HH:mm", Locale("tr")).format(Date())
+        val stamp = SimpleDateFormat("dd.MM HH:mm", L.locale).format(Date())
         val list = mutableListOf("$stamp  $text")
         list.addAll(events())
         val out = JSONArray()

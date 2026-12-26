@@ -9,7 +9,6 @@ import android.widget.LinearLayout
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 /**
  * Son aramalar. Kırmızı sadece rehberde olmayan (şüpheli) numaralar için kullanılır.
@@ -32,13 +31,13 @@ class RecentsActivity : Activity() {
         super.onCreate(savedInstanceState)
         val root = Ui.column(this, 16)
         root.setBackgroundColor(Ui.BG)
-        root.addView(Ui.label(this, "Son Aramalar", 30f, Ui.TEXT, bold = true))
+        root.addView(Ui.label(this, tr("Son Aramalar"), 30f, Ui.TEXT, bold = true))
 
         list = Ui.column(this, 0)
         val scroll = Ui.scroll(this, list)
         scroll.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         root.addView(scroll)
-        root.addView(Ui.button(this, "Geri", Ui.GRAY, 20f) { finish() })
+        root.addView(Ui.button(this, tr("Geri"), Ui.GRAY, 20f) { finish() })
         setContentView(root)
         Ui.edgeToEdge(this, root)
     }
@@ -49,13 +48,13 @@ class RecentsActivity : Activity() {
         MissedCalls.clear(this)
         if (!PhoneUtils.has(this, Manifest.permission.READ_CALL_LOG)) {
             list.removeAllViews()
-            list.addView(Ui.label(this, "Arama geçmişi izni yok. Ailenizden ayarları yapmasını isteyin.", 22f, Ui.RED))
+            list.addView(Ui.label(this, tr("Arama geçmişi izni yok. Ailenizden ayarları yapmasını isteyin."), 22f, Ui.RED))
             return
         }
         // Arama kaydı ve rehber sorguları yavaş telefonlarda birkaç saniye sürebiliyor.
         // Ekran hemen açılsın diye liste arka planda hazırlanır.
         // İlk açılışta "Yükleniyor…" görünür; geri dönüşlerde eski liste yenisi gelene kadar kalır.
-        if (list.childCount == 0) list.addView(Ui.label(this, "Yükleniyor…", 22f, Ui.SECONDARY))
+        if (list.childCount == 0) list.addView(Ui.label(this, tr("Yükleniyor…"), 22f, Ui.SECONDARY))
         val gen = ++loadGen
         val app = applicationContext
         Thread {
@@ -72,12 +71,12 @@ class RecentsActivity : Activity() {
         val then = Calendar.getInstance().apply { timeInMillis = time }
         val sameYear = now.get(Calendar.YEAR) == then.get(Calendar.YEAR)
         val dayDiff = now.get(Calendar.DAY_OF_YEAR) - then.get(Calendar.DAY_OF_YEAR)
-        val tr = Locale("tr")
-        val hour = SimpleDateFormat("HH:mm", tr).format(Date(time))
+        val loc = L.locale
+        val hour = SimpleDateFormat("HH:mm", loc).format(Date(time))
         return when {
-            sameYear && dayDiff == 0 -> "Bugün $hour"
-            sameYear && dayDiff == 1 -> "Dün $hour"
-            else -> SimpleDateFormat("d MMMM HH:mm", tr).format(Date(time))
+            sameYear && dayDiff == 0 -> tr("Bugün {0}", hour)
+            sameYear && dayDiff == 1 -> tr("Dün {0}", hour)
+            else -> SimpleDateFormat(tr("d MMMM HH:mm"), loc).format(Date(time))
         }
     }
 
@@ -106,7 +105,7 @@ class RecentsActivity : Activity() {
                     val name = cached ?: info.first
                     val known = cached != null || info.second
                     if (type == CallLog.Calls.REJECTED_TYPE && !known) continue
-                    rows.add(Row(number, name ?: number.ifBlank { "Gizli Numara" }, type, c.getLong(3), known, info.third))
+                    rows.add(Row(number, name ?: number.ifBlank { tr("Gizli Numara") }, type, c.getLong(3), known, info.third))
                 }
             }
         } catch (e: Exception) {
@@ -118,10 +117,10 @@ class RecentsActivity : Activity() {
         list.removeAllViews()
         for (r in rows) {
             val typeText = when (r.type) {
-                CallLog.Calls.INCOMING_TYPE -> "↙ Gelen"
-                CallLog.Calls.OUTGOING_TYPE -> "↗ Giden"
-                CallLog.Calls.MISSED_TYPE -> "✕ Cevapsız"
-                CallLog.Calls.REJECTED_TYPE -> "✕ Reddedildi"
+                CallLog.Calls.INCOMING_TYPE -> tr("↙ Gelen")
+                CallLog.Calls.OUTGOING_TYPE -> tr("↗ Giden")
+                CallLog.Calls.MISSED_TYPE -> tr("✕ Cevapsız")
+                CallLog.Calls.REJECTED_TYPE -> tr("✕ Reddedildi")
                 else -> ""
             }
             val time = whenText(r.time)
@@ -134,7 +133,7 @@ class RecentsActivity : Activity() {
                     Ui.avatar(this, "?", null, 52, Ui.RED_TINT, Ui.RED).also {
                         (it as? android.widget.TextView)?.text = "!"
                     },
-                    r.title, "⚠ Rehberde Kayıtlı Değil · $typeText · $time",
+                    r.title, tr("⚠ Rehberde Kayıtlı Değil · {0} · {1}", typeText, time),
                     titleColor = Ui.RED_DARK, subColor = Ui.RED,
                     fill = Ui.RED_TINT, stroke = Ui.RED, strokeDp = 2, onClick = onClick,
                 )
@@ -149,6 +148,6 @@ class RecentsActivity : Activity() {
             }
             list.addView(item)
         }
-        if (rows.isEmpty()) list.addView(Ui.label(this, "Kayıt yok.", 22f, Ui.SECONDARY))
+        if (rows.isEmpty()) list.addView(Ui.label(this, tr("Kayıt yok."), 22f, Ui.SECONDARY))
     }
 }

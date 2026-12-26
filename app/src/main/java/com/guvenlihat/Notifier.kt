@@ -10,7 +10,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.concurrent.Executors
 
 /** Aileye SMS veya Telegram ile haber verir; her olayı geçmişe de yazar. */
@@ -36,7 +35,7 @@ object Notifier {
         if (prefs.notifyMethod == NotifyMethod.NONE) return
         // Korunan kişi bilgilendirme ekranını kabul etmeden dışarıya hiçbir şey gönderilmez
         if (prefs.consentAt == 0L && !userInitiated) {
-            prefs.addEvent("(Gönderilmedi: korunan kişinin onayı bekleniyor)")
+            prefs.addEvent(tr("(Gönderilmedi: korunan kişinin onayı bekleniyor)"))
             return
         }
         executor.execute {
@@ -50,17 +49,17 @@ object Notifier {
                     break
                 }
             }
-            if (error != null) prefs.addEvent("Bildirim gönderilemedi: $error")
+            if (error != null) prefs.addEvent(tr("Bildirim gönderilemedi: {0}", error))
         }
     }
 
     /** Bekleyerek gönderir; ana iş parçacığından çağırmayın. Hata varsa açıklamasını döner. */
     fun sendNow(ctx: Context, text: String): String? {
         val prefs = Prefs(ctx)
-        val time = SimpleDateFormat("HH:mm", Locale("tr")).format(Date())
+        val time = SimpleDateFormat("HH:mm", L.locale).format(Date())
         val full = "${BuildConfig.APP_NAME} (${prefs.whoName}): $text [$time]"
         return when (prefs.notifyMethod) {
-            NotifyMethod.NONE -> "Bildirim kapalı"
+            NotifyMethod.NONE -> tr("Bildirim kapalı")
             NotifyMethod.SMS -> sendSms(ctx, prefs, full)
             NotifyMethod.TELEGRAM -> sendTelegram(prefs.telegramToken, prefs.telegramChatId, full)
             NotifyMethod.TELEGRAM_SMS -> {
@@ -71,10 +70,10 @@ object Notifier {
                 } else {
                     val smsError = sendSms(ctx, prefs, full)
                     if (smsError == null) {
-                        prefs.addEvent("Telegram gitmedi ($tgError), SMS ile gönderildi.")
+                        prefs.addEvent(tr("Telegram gitmedi ({0}), SMS ile gönderildi.", tgError))
                         null
                     } else {
-                        "Telegram: $tgError / SMS: $smsError"
+                        tr("Telegram: {0} / SMS: {1}", tgError, smsError)
                     }
                 }
             }
@@ -83,9 +82,9 @@ object Notifier {
 
     @Suppress("DEPRECATION")
     private fun sendSms(ctx: Context, prefs: Prefs, text: String): String? {
-        if (!PhoneUtils.has(ctx, Manifest.permission.SEND_SMS)) return "SMS izni yok"
+        if (!PhoneUtils.has(ctx, Manifest.permission.SEND_SMS)) return tr("SMS izni yok")
         val targets = prefs.safeContacts
-        if (targets.isEmpty()) return "Güvenli kişi eklenmemiş"
+        if (targets.isEmpty()) return tr("Güvenli kişi eklenmemiş")
         return try {
             val sms: SmsManager = if (Build.VERSION.SDK_INT >= 31) {
                 ctx.getSystemService(SmsManager::class.java)
@@ -97,7 +96,7 @@ object Notifier {
             targets.forEach { sms.sendMultipartTextMessage(it.number, null, parts, null, null) }
             null
         } catch (e: Exception) {
-            e.message ?: "SMS hatası"
+            e.message ?: tr("SMS hatası")
         }
     }
 
@@ -110,7 +109,7 @@ object Notifier {
     }
 
     private fun sendTelegram(token: String, chatId: String, text: String): String? {
-        if (token.isBlank() || chatId.isBlank()) return "Telegram ayarı eksik"
+        if (token.isBlank() || chatId.isBlank()) return tr("Telegram ayarı eksik")
         var conn: HttpURLConnection? = null
         return try {
             conn = URL("https://api.telegram.org/bot$token/sendMessage").openConnection() as HttpURLConnection
@@ -125,9 +124,9 @@ object Notifier {
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code in 200..299) null
-            else "Telegram $code: " + (conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "")
+            else tr("Telegram {0}: ", code) + (conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "")
         } catch (e: Exception) {
-            "İnternet yok veya Telegram'a ulaşılamadı"
+            tr("İnternet yok veya Telegram'a ulaşılamadı")
         } finally {
             conn?.disconnect()
         }
@@ -143,7 +142,7 @@ object Notifier {
         conn.readTimeout = 15_000
         try {
             val code = conn.responseCode
-            if (code !in 200..299) throw IllegalStateException("Token hatalı olabilir (kod $code)")
+            if (code !in 200..299) throw IllegalStateException(tr("Token hatalı olabilir (kod {0})", code))
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val result = json.optJSONArray("result") ?: return emptyList()
             val found = LinkedHashMap<String, String>()

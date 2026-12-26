@@ -79,8 +79,7 @@ object ContactsWatcher {
         if (bulk) {
             Notifier.send(
                 ctx,
-                "Rehberde bir anda ${added.size} ekleme ve ${removed.size} silme oldu " +
-                    "(hesap eşitlemesi olabilir). Lütfen kontrol edin.",
+                tr("Rehberde bir anda {0} ekleme ve {1} silme oldu (hesap eşitlemesi olabilir). Lütfen kontrol edin.", added.size, removed.size),
             )
             return
         }
@@ -95,20 +94,18 @@ object ContactsWatcher {
                 handledRemoved.add(oldKey)
                 Notifier.send(
                     ctx,
-                    "Rehberde $name kişisinin numarası DEĞİŞTİRİLDİ: 0$oldKey → 0$k. " +
-                        "Bu numara 24 saat boyunca yeni kişi gibi takip edilecek.",
+                    tr("Rehberde {0} kişisinin numarası DEĞİŞTİRİLDİ: {1} → {2}. Bu numara 24 saat boyunca yeni kişi gibi takip edilecek.", name, PhoneUtils.shownKey(oldKey), PhoneUtils.shownKey(k)),
                 )
             } else {
                 Notifier.send(
                     ctx,
-                    "Rehbere yeni kişi eklendi: $name (0$k). " +
-                        "Bu numara 24 saat boyunca yeni kişi gibi takip edilecek.",
+                    tr("Rehbere yeni kişi eklendi: {0} ({1}). Bu numara 24 saat boyunca yeni kişi gibi takip edilecek.", name, PhoneUtils.shownKey(k)),
                 )
             }
         }
         for (k in removed) {
             if (k in handledRemoved) continue
-            Notifier.send(ctx, "Rehberden kişi silindi: ${old[k]?.first ?: ""} (0$k).")
+            Notifier.send(ctx, tr("Rehberden kişi silindi: {0} ({1}).", old[k]?.first ?: "", PhoneUtils.shownKey(k)))
         }
     }
 

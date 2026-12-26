@@ -120,9 +120,9 @@ object CallManager {
     fun reportBlocked(ctx: Context, number: String?, reason: String) {
         WeeklyReport.count(ctx, WeeklyReport.BLOCKED, number)
         val text = when {
-            reason == REASON_REDIAL -> "Az önce görüşmesi kesilen $number numarası tekrar aradı, engellendi."
-            number == null -> "Gizli numaradan arandı, arama engellendi."
-            else -> "Rehberde kayıtlı olmayan $number numarası aradı, arama engellendi."
+            reason == REASON_REDIAL -> tr("Az önce görüşmesi kesilen {0} numarası tekrar aradı, engellendi.", number)
+            number == null -> tr("Gizli numaradan arandı, arama engellendi.")
+            else -> tr("Rehberde kayıtlı olmayan {0} numarası aradı, arama engellendi.", number)
         }
         Notifier.send(ctx, text, throttleKey = "blk_" + PhoneUtils.key(number).ifEmpty { "gizli" })
     }
@@ -158,9 +158,9 @@ object CallManager {
             prefs.redialBlockedUntil(PhoneUtils.key(number)) > 0
         ) {
             call.disconnect()
-            banner = "Bu numara güvenliğiniz için şu an aranamaz.\nLütfen bir yakınınızı arayın."
+            banner = tr("Bu numara güvenliğiniz için şu an aranamaz.\nLütfen bir yakınınızı arayın.")
             Notifier.send(
-                app, "Az önce görüşmesi kesilen $number numarasını tekrar aramaya çalıştı, engellendi.",
+                app, tr("Az önce görüşmesi kesilen {0} numarasını tekrar aramaya çalıştı, engellendi.", number),
                 throttleKey = "redialout_" + PhoneUtils.key(number),
             )
             showUi(app)
@@ -182,22 +182,22 @@ object CallManager {
             val name = PhoneUtils.contactName(app, number) ?: ""
             Notifier.send(
                 app,
-                "Rehbere son 24 saatte eklenen $name ($number) ile görüşme " +
-                    (if (incoming) "geliyor." else "başlatıyor."),
+                tr("Rehbere son 24 saatte eklenen {0} ({1}) ile görüşme ", name, number) +
+                    (if (incoming) tr("geliyor.") else tr("başlatıyor.")),
                 throttleKey = "recent_" + PhoneUtils.key(number), throttleMs = 30 * 60_000L,
             )
         }
 
         if (incoming && unknown && prefs.filterUnknown && prefs.relaxActive) {
             Notifier.send(
-                app, "\"Arama bekliyorum\" açıkken rehberde kayıtlı olmayan ${number ?: "gizli numara"} aradı, arama çalıyor.",
+                app, tr("\"Arama bekliyorum\" açıkken rehberde kayıtlı olmayan {0} aradı, arama çalıyor.", number ?: tr("gizli numara")),
                 throttleKey = "relaxin_" + PhoneUtils.key(number).ifEmpty { "gizli" },
             )
         }
         if (!incoming && unknown && !emergency && !safe) {
             WeeklyReport.count(app, WeeklyReport.OUT_UNKNOWN)
             Notifier.send(
-                app, "Rehberde kayıtlı olmayan $number numarasını arıyor.",
+                app, tr("Rehberde kayıtlı olmayan {0} numarasını arıyor.", number),
                 throttleKey = "out_" + PhoneUtils.key(number), throttleMs = 30 * 60_000L,
             )
         }
@@ -302,8 +302,7 @@ object CallManager {
                 if (infos[call] != null) {
                     Notifier.send(
                         app,
-                        "${who(info)} ile ${minutes / 2} dakikadır konuşuyor. " +
-                            "$minutes dakikada otomatik kesilecek.",
+                        tr("{0} ile {1} dakikadır konuşuyor. {2} dakikada otomatik kesilecek.", who(info), minutes / 2, minutes),
                     )
                 }
             }, call, now + limitMs / 2)
@@ -316,22 +315,21 @@ object CallManager {
         val prefs = Prefs(app)
         info.cutByLimit = true
         info.number?.let { prefs.blockRedial(PhoneUtils.key(it), prefs.redialBlockMinutes) }
-        banner = "Bu konuşma güvenliğiniz için sonlandırıldı."
+        banner = tr("Bu konuşma güvenliğiniz için sonlandırıldı.")
         WeeklyReport.count(app, WeeklyReport.CUT)
         Notifier.send(
             app,
-            "${who(info)} ile $minutes dakika konuştu, görüşme otomatik KESİLDİ. " +
-                "Dolandırıcılık olabilir, lütfen hemen arayın!",
+            tr("{0} ile {1} dakika konuştu, görüşme otomatik KESİLDİ. Dolandırıcılık olabilir, lütfen hemen arayın!", who(info), minutes),
         )
         call.disconnect()
         showUi(app)
     }
 
     private fun who(info: CallInfo): String {
-        val n = info.number ?: return "Gizli numara"
-        if (info.unknown) return "$n (rehberde kayıtlı değil)"
+        val n = info.number ?: return tr("Gizli numara")
+        if (info.unknown) return tr("{0} (rehberde kayıtlı değil)", n)
         val name = PhoneUtils.contactName(app, n)
-        val tag = if (info.recent) ", rehbere yeni eklendi" else ""
+        val tag = if (info.recent) tr(", rehbere yeni eklendi") else ""
         return if (name != null) "$name ($n$tag)" else n
     }
 
@@ -358,9 +356,9 @@ object CallManager {
         val contacts = Prefs(app).safeContacts
         if (contacts.isEmpty()) {
             banner = if (chainForHelp) {
-                "Güvenli kişi eklenmemiş.\nAcil bir durumsa 112'yi arayın."
+                tr("Güvenli kişi eklenmemiş.\nAcil bir durumsa 112'yi arayın.")
             } else {
-                "Bu konuşma güvenliğiniz için sonlandırıldı.\nLütfen bir yakınınızı arayın."
+                tr("Bu konuşma güvenliğiniz için sonlandırıldı.\nLütfen bir yakınınızı arayın.")
             }
             chainForHelp = false
             notifyUi()
@@ -377,13 +375,13 @@ object CallManager {
         val contacts = Prefs(app).safeContacts
         if (chainIndex >= contacts.size) {
             chainActive = false
-            banner = "Yakınlarınıza şu an ulaşılamadı.\nOnlara haber verildi, sizi arayacaklar."
+            banner = tr("Yakınlarınıza şu an ulaşılamadı.\nOnlara haber verildi, sizi arayacaklar.")
             Notifier.send(
                 app,
                 if (chainForHelp) {
-                    "🆘 Yardım çağrısından sonra telefonla ulaşılamadı. Lütfen HEMEN arayın!"
+                    tr("🆘 Yardım çağrısından sonra telefonla ulaşılamadı. Lütfen HEMEN arayın!")
                 } else {
-                    "Görüşme kesildikten sonra yakınlarına telefonla ulaşılamadı. Lütfen hemen arayın!"
+                    tr("Görüşme kesildikten sonra yakınlarına telefonla ulaşılamadı. Lütfen hemen arayın!")
                 },
             )
             chainForHelp = false
@@ -393,9 +391,9 @@ object CallManager {
         }
         val c = contacts[chainIndex]
         banner = if (chainForHelp) {
-            "Yardım çağrısı gönderildi.\n${c.name} aranıyor..."
+            tr("Yardım çağrısı gönderildi.\n{0} aranıyor...", c.name)
         } else {
-            "Bu konuşma güvenliğiniz için sonlandırıldı.\n${c.name} aranıyor..."
+            tr("Bu konuşma güvenliğiniz için sonlandırıldı.\n{0} aranıyor...", c.name)
         }
         notifyUi()
         showUi(app)
@@ -409,8 +407,7 @@ object CallManager {
         prefs.relaxUntil = System.currentTimeMillis() + minutes * 60_000L
         Notifier.send(
             ctx,
-            "\"Arama bekliyorum\" açıldı: $minutes dakika boyunca rehberde kayıtlı olmayan numaralar da arayabilir. " +
-                "Süre sınırı açık kalıyor.",
+            tr("\"Arama bekliyorum\" açıldı: {0} dakika boyunca rehberde kayıtlı olmayan numaralar da arayabilir. Süre sınırı açık kalıyor.", minutes),
         )
     }
 
@@ -418,7 +415,7 @@ object CallManager {
         val prefs = Prefs(ctx)
         if (!prefs.relaxActive) return
         prefs.relaxUntil = 0L
-        Notifier.send(ctx, "\"Arama bekliyorum\" erken kapatıldı, koruma tekrar tam açık.")
+        Notifier.send(ctx, tr("\"Arama bekliyorum\" erken kapatıldı, koruma tekrar tam açık."))
     }
 
     // ---------- Ekrandaki düğmeler ----------

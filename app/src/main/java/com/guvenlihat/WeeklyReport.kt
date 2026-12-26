@@ -53,22 +53,22 @@ object WeeklyReport {
         val cut = o.optInt(CUT, 0)
         val help = o.optInt(HELP, 0)
         val out = o.optInt(OUT_UNKNOWN, 0)
-        val sb = StringBuilder("📊 Haftalık özet: ")
+        val sb = StringBuilder(tr("📊 Haftalık özet: "))
         sb.append(
-            if (blocked == 0) "Bu hafta engellenen arama yok."
-            else "Rehberde kayıtlı olmayan numaralardan $blocked arama engellendi" + (if (distinct > 1) " ($distinct farklı numara)." else "."),
+            if (blocked == 0) tr("Bu hafta engellenen arama yok.")
+            else tr("Rehberde kayıtlı olmayan numaralardan {0} arama engellendi", blocked) + (if (distinct > 1) tr(" ({0} farklı numara).", distinct) else "."),
         )
-        if (cut > 0) sb.append(" $cut uzun görüşme otomatik kesildi.")
-        if (out > 0) sb.append(" Rehberde kayıtlı olmayan numaraları $out kez aradı.")
-        if (help > 0) sb.append(" Yardım düğmesine $help kez basıldı.")
+        if (cut > 0) sb.append(tr(" {0} uzun görüşme otomatik kesildi.", cut))
+        if (out > 0) sb.append(tr(" Rehberde kayıtlı olmayan numaraları {0} kez aradı.", out))
+        if (help > 0) sb.append(tr(" Yardım düğmesine {0} kez basıldı.", help))
         val problems = mutableListOf<String>()
-        if (!Setup.isDefaultDialer(ctx)) problems.add("varsayılan telefon uygulaması değil")
-        if (Setup.missingPermissions(ctx, prefs).isNotEmpty()) problems.add("bazı izinler kapalı")
-        if (!Setup.batteryOk(ctx)) problems.add("pil kısıtlaması açık")
-        if (problems.isEmpty()) sb.append(" ✓ Koruma açık, her şey yolunda.")
-        else sb.append(" ⚠ Dikkat: " + problems.joinToString(", ") + ". Telefonu kontrol edin.")
+        if (!Setup.isDefaultDialer(ctx)) problems.add(tr("varsayılan telefon uygulaması değil"))
+        if (Setup.missingPermissions(ctx, prefs).isNotEmpty()) problems.add(tr("bazı izinler kapalı"))
+        if (!Setup.batteryOk(ctx)) problems.add(tr("pil kısıtlaması açık"))
+        if (problems.isEmpty()) sb.append(tr(" ✓ Koruma açık, her şey yolunda."))
+        else sb.append(tr(" ⚠ Dikkat: ") + problems.joinToString(", ") + tr(". Telefonu kontrol edin."))
         // Öneri satırı yalnızca her şey yolundaysa ve SMS 2 parçayı (134 karakter) aşmayacaksa eklenir.
-        val invite = " Bir yakınınıza önerin: wearenear.app"
+        val invite = tr(" Bir yakınınıza önerin: wearenear.app")
         if (problems.isEmpty() && sb.length + invite.length <= 134) sb.append(invite)
         return sb.toString()
     }

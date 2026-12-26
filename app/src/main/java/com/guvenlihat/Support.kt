@@ -17,49 +17,48 @@ object Support {
     /** Destek e-posta adresi (e-posta seçilirse alıcıya hazır yazılır; WhatsApp da seçilebilir). */
     const val EMAIL = "destek@wearenear.app"
 
-    val FEEDBACK_QUESTIONS = listOf(
-        "1) Kurulumu kim yaptı, yaklaşık kaç dakika sürdü?",
-        "2) Kurulum ne kadar kolaydı? (1 = çok zor, 5 = çok kolay)",
-        "3) Kurulumda en çok nerede zorlandınız?",
-        "4) Korunan kişi uygulamayı rahat kullanabiliyor mu? (1-5) Nerede zorlanıyor?",
-        "5) Engellenmesi gerekirken geçen şüpheli bir arama oldu mu? Olduysa anlatın.",
-        "6) Yanlışlıkla engellenen önemli bir arama oldu mu? (hastane, kargo, banka vb.)",
-        "7) Süre sınırı hiç devreye girdi mi? Korunan kişi bunu nasıl karşıladı?",
-        "8) Aileye giden bildirimler zamanında geldi mi?",
-        "9) Pil çabuk bitme, uygulamanın kendiliğinden kapanması gibi bir sorun oldu mu?",
-        "10) En çok işinize yarayan özellik hangisi?",
-        "11) Neyi değiştirmek ya da eklemek isterdiniz?",
-        "12) Uygulamayı bir tanıdığınıza önerir misiniz? (0 = asla, 10 = kesinlikle)",
+    val FEEDBACK_QUESTIONS get() = listOf(
+        tr("1) Kurulumu kim yaptı, yaklaşık kaç dakika sürdü?"),
+        tr("2) Kurulum ne kadar kolaydı? (1 = çok zor, 5 = çok kolay)"),
+        tr("3) Kurulumda en çok nerede zorlandınız?"),
+        tr("4) Korunan kişi uygulamayı rahat kullanabiliyor mu? (1-5) Nerede zorlanıyor?"),
+        tr("5) Engellenmesi gerekirken geçen şüpheli bir arama oldu mu? Olduysa anlatın."),
+        tr("6) Yanlışlıkla engellenen önemli bir arama oldu mu? (hastane, kargo, banka vb.)"),
+        tr("7) Süre sınırı hiç devreye girdi mi? Korunan kişi bunu nasıl karşıladı?"),
+        tr("8) Aileye giden bildirimler zamanında geldi mi?"),
+        tr("9) Pil çabuk bitme, uygulamanın kendiliğinden kapanması gibi bir sorun oldu mu?"),
+        tr("10) En çok işinize yarayan özellik hangisi?"),
+        tr("11) Neyi değiştirmek ya da eklemek isterdiniz?"),
+        tr("12) Uygulamayı bir tanıdığınıza önerir misiniz? (0 = asla, 10 = kesinlikle)"),
     )
 
     /** Önce "ne oldu?" diye sorar, sonra rapor hazırlayıp gönderme ekranını açar. */
     fun reportProblem(act: Activity) {
         val box = Ui.column(act, 20)
-        box.addView(Ui.label(act, "Ne oldu? Kısaca yazın. Telefon bilgisi ve son olaylar otomatik eklenecek.", 18f))
+        box.addView(Ui.label(act, tr("Ne oldu? Kısaca yazın. Telefon bilgisi ve son olaylar otomatik eklenecek."), 18f))
         val input = EditText(act)
-        input.hint = "Örn: Kargo araması engellendi"
+        input.hint = tr("Örn: Kargo araması engellendi")
         input.textSize = 20f
         input.minLines = 3
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
             InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         box.addView(input)
         AlertDialog.Builder(act)
-            .setTitle("Sorun bildir")
+            .setTitle(tr("Sorun bildir"))
             .setView(box)
-            .setPositiveButton("Devam") { _, _ ->
-                val body = "SORUN:\n" + input.text.toString().trim().ifEmpty { "(açıklama yazılmadı)" } +
+            .setPositiveButton(tr("Devam")) { _, _ ->
+                val body = tr("SORUN:\n") + input.text.toString().trim().ifEmpty { tr("(açıklama yazılmadı)") } +
                     "\n\n" + diagnostics(act)
-                share(act, "${BuildConfig.APP_NAME} sorun bildirimi", body)
+                share(act, tr("{0} sorun bildirimi", BuildConfig.APP_NAME), body)
             }
-            .setNegativeButton("Vazgeç", null)
+            .setNegativeButton(tr("Vazgeç"), null)
             .showLight()
     }
 
     fun sendFeedback(act: Activity) {
-        val body = "Lütfen her sorunun altına cevabınızı yazın.\n\n" +
-            FEEDBACK_QUESTIONS.joinToString("\n\nCevap: \n\n") + "\n\nCevap: \n\n" +
-            "--- Otomatik eklenen bilgiler ---\n" + deviceInfo(act)
-        share(act, "${BuildConfig.APP_NAME} geri bildirim", body)
+        val body = tr("Lütfen her sorunun altına cevabınızı yazın.\n\n") +
+            FEEDBACK_QUESTIONS.joinToString(tr("\n\nCevap: \n\n")) + tr("\n\nCevap: \n\n--- Otomatik eklenen bilgiler ---\n") + deviceInfo(act)
+        share(act, tr("{0} geri bildirim", BuildConfig.APP_NAME), body)
     }
 
     private fun share(act: Activity, subject: String, body: String) {
@@ -70,9 +69,9 @@ object Support {
             .putExtra(Intent.EXTRA_TEXT, body)
         if (EMAIL.isNotBlank()) i.putExtra(Intent.EXTRA_EMAIL, arrayOf(EMAIL))
         try {
-            act.startActivity(Intent.createChooser(i, "Nasıl gönderilsin?"))
+            act.startActivity(Intent.createChooser(i, tr("Nasıl gönderilsin?")))
         } catch (e: Exception) {
-            Ui.info(act, "Gönderilemedi", "Telefonda e-posta veya mesaj uygulaması bulunamadı.")
+            Ui.info(act, tr("Gönderilemedi"), tr("Telefonda e-posta veya mesaj uygulaması bulunamadı."))
         }
     }
 

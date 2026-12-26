@@ -38,16 +38,16 @@ class DialpadActivity : Activity() {
         }
 
         val bottom = Ui.row(this)
-        bottom.addView(Ui.weighted(Ui.button(this, "⌫ Sil", Ui.GRAY, 24f) {
+        bottom.addView(Ui.weighted(Ui.button(this, tr("⌫ Sil"), Ui.GRAY, 24f) {
             if (number.isNotEmpty()) number.deleteCharAt(number.length - 1)
             refresh()
         }))
-        bottom.addView(Ui.weighted(Ui.button(this, "📞 Ara", Ui.GREEN, 28f) {
+        bottom.addView(Ui.weighted(Ui.button(this, tr("📞 Ara"), Ui.GREEN, 28f) {
             CallFlow.start(this, number.toString())
         }, weight = 2f))
         root.addView(bottom)
 
-        root.addView(Ui.button(this, "Geri", Ui.GRAY, 20f) { finish() })
+        root.addView(Ui.button(this, tr("Geri"), Ui.GRAY, 20f) { finish() })
 
         val sc = Ui.scroll(this, root)
         setContentView(sc)
@@ -56,7 +56,7 @@ class DialpadActivity : Activity() {
     }
 
     private fun refresh() {
-        display.text = if (number.isEmpty()) "Numara Girin" else number.toString()
+        display.text = if (number.isEmpty()) tr("Numara Girin") else number.toString()
         display.setTextColor(if (number.isEmpty()) Ui.GRAY else Ui.TEXT)
     }
 }

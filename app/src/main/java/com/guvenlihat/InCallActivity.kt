@@ -162,7 +162,7 @@ class InCallActivity : Activity() {
                 finish()
                 return
             }
-            controls.addView(Ui.button(this, "Tamam", Ui.BLUE, 28f) {
+            controls.addView(Ui.button(this, tr("Tamam"), Ui.BLUE, 28f) {
                 CallManager.clearBanner()
                 finish()
             })
@@ -172,7 +172,7 @@ class InCallActivity : Activity() {
         val number = PhoneUtils.numberOf(call)
         val info = CallManager.info(call)
         val name = PhoneUtils.contactName(this, number) ?: PhoneUtils.safeName(Prefs(this), number)
-        nameView.text = name ?: (number ?: "Gizli Numara")
+        nameView.text = name ?: (number ?: tr("Gizli Numara"))
         val suspicious = name == null && info?.unknown == true
         val key = (number ?: "gizli") + suspicious
         if (key != avatarKey) {
@@ -187,7 +187,7 @@ class InCallActivity : Activity() {
         }
         when {
             info?.recent == true -> {
-                numberView.text = "⚠ Rehbere Yeni Eklendi"
+                numberView.text = tr("⚠ Rehbere Yeni Eklendi")
                 numberView.setTextColor(Ui.WARN_ON_DARK)
             }
             name != null -> {
@@ -195,7 +195,7 @@ class InCallActivity : Activity() {
                 numberView.setTextColor(Ui.LIGHT)
             }
             info?.unknown == true -> {
-                numberView.text = "⚠ Rehberinizde Kayıtlı Değil"
+                numberView.text = tr("⚠ Rehberinizde Kayıtlı Değil")
                 numberView.setTextColor(Ui.WARN_ON_DARK)
             }
             else -> numberView.text = ""
@@ -203,12 +203,12 @@ class InCallActivity : Activity() {
 
         val state = CallManager.stateOf(call)
         stateView.text = when (state) {
-            Call.STATE_RINGING -> "Sizi Arıyor"
-            Call.STATE_DIALING, Call.STATE_CONNECTING -> "Aranıyor..."
-            Call.STATE_ACTIVE -> "Görüşme Sürüyor"
-            Call.STATE_HOLDING -> "Beklemede"
-            Call.STATE_SELECT_PHONE_ACCOUNT -> "Hangi Hat İle Aransın?"
-            Call.STATE_DISCONNECTING -> "Kapatılıyor..."
+            Call.STATE_RINGING -> tr("Sizi Arıyor")
+            Call.STATE_DIALING, Call.STATE_CONNECTING -> tr("Aranıyor...")
+            Call.STATE_ACTIVE -> tr("Görüşme Sürüyor")
+            Call.STATE_HOLDING -> tr("Beklemede")
+            Call.STATE_SELECT_PHONE_ACCOUNT -> tr("Hangi Hat İle Aransın?")
+            Call.STATE_DISCONNECTING -> tr("Kapatılıyor...")
             else -> ""
         }
         renderTimer()
@@ -217,8 +217,8 @@ class InCallActivity : Activity() {
             Call.STATE_RINGING -> {
                 keypadBox.visibility = View.GONE
                 val row = Ui.row(this)
-                row.addView(Ui.weighted(Ui.button(this, "Aç", Ui.GREEN, 32f) { CallManager.answer() }))
-                row.addView(Ui.weighted(Ui.button(this, "Reddet", Ui.RED, 32f) { CallManager.hangup() }))
+                row.addView(Ui.weighted(Ui.button(this, tr("Aç"), Ui.GREEN, 32f) { CallManager.answer() }))
+                row.addView(Ui.weighted(Ui.button(this, tr("Reddet"), Ui.RED, 32f) { CallManager.hangup() }))
                 controls.addView(row)
             }
             Call.STATE_SELECT_PHONE_ACCOUNT -> {
@@ -227,25 +227,25 @@ class InCallActivity : Activity() {
                         call.phoneAccountSelected(h, false)
                     })
                 }
-                controls.addView(Ui.button(this, "Vazgeç", Ui.RED, 28f) { call.disconnect() })
+                controls.addView(Ui.button(this, tr("Vazgeç"), Ui.RED, 28f) { call.disconnect() })
             }
             else -> {
                 keypadBox.visibility = if (keypadOpen) View.VISIBLE else View.GONE
                 val row = Ui.row(this)
                 val speakerOn = CallManager.isSpeakerOn()
-                row.addView(Ui.weighted(Ui.compact(Ui.button(this, if (speakerOn) "Hoparlör\nAçık" else "Hoparlör", if (speakerOn) Ui.GREEN else Ui.KEY, 18f) {
+                row.addView(Ui.weighted(Ui.compact(Ui.button(this, if (speakerOn) tr("Hoparlör\nAçık") else tr("Hoparlör"), if (speakerOn) Ui.GREEN else Ui.KEY, 18f) {
                     CallManager.toggleSpeaker()
                 })))
-                row.addView(Ui.weighted(Ui.compact(Ui.button(this, "Tuşlar", if (keypadOpen) Ui.GREEN else Ui.KEY, 18f) {
+                row.addView(Ui.weighted(Ui.compact(Ui.button(this, tr("Tuşlar"), if (keypadOpen) Ui.GREEN else Ui.KEY, 18f) {
                     keypadOpen = !keypadOpen
                     render()
                 })))
                 val muted = CallManager.isMuted()
-                row.addView(Ui.weighted(Ui.compact(Ui.button(this, if (muted) "Ses\nKapalı" else "Sessiz", if (muted) Ui.RED else Ui.KEY, 18f) {
+                row.addView(Ui.weighted(Ui.compact(Ui.button(this, if (muted) tr("Ses\nKapalı") else tr("Sessiz"), if (muted) Ui.RED else Ui.KEY, 18f) {
                     CallManager.toggleMute()
                 })))
                 controls.addView(row)
-                controls.addView(Ui.button(this, "Kapat", Ui.RED, 32f) { CallManager.hangup() })
+                controls.addView(Ui.button(this, tr("Kapat"), Ui.RED, 32f) { CallManager.hangup() })
             }
         }
 

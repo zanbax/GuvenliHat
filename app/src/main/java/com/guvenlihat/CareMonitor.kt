@@ -120,8 +120,8 @@ object CareMonitor {
             if (inactivityAlert != null) Notifier.send(ctx, "$inactivityAlert $extra")
             if (locationDue) {
                 prefs.lastLocationSentAt = now
-                val time = SimpleDateFormat("HH:mm", Locale("tr")).format(Date(now))
-                Notifier.send(ctx, "📍 Konum ($time): $extra")
+                val time = SimpleDateFormat("HH:mm", L.locale).format(Date(now))
+                Notifier.send(ctx, tr("📍 Konum ({0}): {1}", time, extra))
                 showSharedNotice(ctx, time)
             }
             done()
@@ -153,7 +153,7 @@ object CareMonitor {
             prefs.lowBatteryAlerted = true
             Notifier.send(
                 ctx,
-                "🔋 Telefonun pili %$level ve şarja takılı değil. Kapanmadan önce arayıp şarja takmasını hatırlatın.",
+                tr("🔋 Telefonun pili %{0} ve şarja takılı değil. Kapanmadan önce arayıp şarja takmasını hatırlatın.", level),
             )
         }
     }
@@ -164,12 +164,12 @@ object CareMonitor {
         if (prefs.bootAlert && !Migration.retired(ctx)) {
             val last = prefs.lastTickAt
             val lastText = if (last > 0) {
-                " Kapanmadan önce en son " + SimpleDateFormat("d MMMM HH:mm", Locale("tr")).format(Date(last)) +
-                    " civarında çalışıyordu."
+                tr(" Kapanmadan önce en son ") + SimpleDateFormat(tr("d MMMM HH:mm"), L.locale).format(Date(last)) +
+                    tr(" civarında çalışıyordu.")
             } else {
                 ""
             }
-            Notifier.send(ctx, "📱 Telefon yeniden açıldı.$lastText ${batteryText(ctx)}".trim())
+            Notifier.send(ctx, tr("📱 Telefon yeniden açıldı.{0} {1}", lastText, batteryText(ctx)).trim())
         }
         schedule(ctx)
     }
@@ -189,7 +189,7 @@ object CareMonitor {
         if (awake < hours * HOUR) {
             if (prefs.inactivityAlerted) {
                 prefs.inactivityAlerted = false
-                Notifier.send(ctx, "✓ Telefon tekrar kullanılıyor, hareketsizlik uyarısı kapandı.")
+                Notifier.send(ctx, tr("✓ Telefon tekrar kullanılıyor, hareketsizlik uyarısı kapandı."))
             }
             return null
         }
@@ -197,9 +197,8 @@ object CareMonitor {
         if (inHours(hourOf(now), prefs.sleepStart, prefs.sleepEnd)) return null
         if (prefs.inactivityAlerted) return null
         prefs.inactivityAlerted = true
-        val lastText = SimpleDateFormat("d MMMM HH:mm", Locale("tr")).format(Date(last))
-        return "⚠ HAREKETSİZLİK: Telefon $hours saattir (uyku saatleri hariç) hiç kullanılmadı. " +
-            "Son hareket: $lastText. Lütfen arayıp kontrol edin."
+        val lastText = SimpleDateFormat(tr("d MMMM HH:mm"), L.locale).format(Date(last))
+        return tr("⚠ HAREKETSİZLİK: Telefon {0} saattir (uyku saatleri hariç) hiç kullanılmadı. Son hareket: {1}. Lütfen arayıp kontrol edin.", hours, lastText)
     }
 
     /** Son kullanım zamanı: ekran açılması, uygulama kullanımı ve aramalardan en yenisi. */
@@ -427,8 +426,8 @@ object CareMonitor {
             android.app.Notification.Builder(ctx).setPriority(android.app.Notification.PRIORITY_LOW)
         }
         b.setSmallIcon(R.drawable.ic_location)
-            .setContentTitle("📍 Konumunuz yakınlarınıza gönderildi")
-            .setContentText("Saat $time. Aileniz ayarlardan bunu kapatabilir.")
+            .setContentTitle(tr("📍 Konumunuz yakınlarınıza gönderildi"))
+            .setContentText(tr("Saat {0}. Aileniz ayarlardan bunu kapatabilir.", time))
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setContentIntent(open)
@@ -439,21 +438,21 @@ object CareMonitor {
     }
 
     fun locationText(loc: Location?): String {
-        if (loc == null) return "Konum alınamadı (telefonun konumu kapalı olabilir)."
+        if (loc == null) return tr("Konum alınamadı (telefonun konumu kapalı olabilir).")
         val lat = String.format(Locale.US, "%.5f", loc.latitude)
         val lng = String.format(Locale.US, "%.5f", loc.longitude)
         val age = (System.currentTimeMillis() - loc.time) / 60_000L
         val details = listOfNotNull(
-            if (loc.hasAccuracy()) "yaklaşık ${loc.accuracy.toInt()} m" else null,
-            if (age >= 15) "$age dk önceki konum" else null,
+            if (loc.hasAccuracy()) tr("yaklaşık {0} m", loc.accuracy.toInt()) else null,
+            if (age >= 15) tr("{0} dk önceki konum", age) else null,
         ).joinToString(", ")
         val suffix = if (details.isEmpty()) "" else " ($details)"
-        return "Harita: https://maps.google.com/?q=$lat,$lng$suffix"
+        return tr("Harita: https://maps.google.com/?q={0},{1}{2}", lat, lng, suffix)
     }
 
     fun batteryText(ctx: Context): String = try {
         val level = ctx.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
-        if (level in 0..100) "Pil: %$level." else ""
+        if (level in 0..100) tr("Pil: %{0}.", level) else ""
     } catch (e: Exception) {
         ""
     }
@@ -462,8 +461,8 @@ object CareMonitor {
     fun sendLocationNow(ctx: Context) {
         val app = ctx.applicationContext
         getLocation(app) { loc ->
-            Notifier.send(app, "📍 Konum (elle istendi): " + locationText(loc) + " " + batteryText(app))
-            showSharedNotice(app, SimpleDateFormat("HH:mm", Locale("tr")).format(Date()))
+            Notifier.send(app, tr("📍 Konum (elle istendi): ") + locationText(loc) + " " + batteryText(app))
+            showSharedNotice(app, SimpleDateFormat("HH:mm", L.locale).format(Date()))
         }
     }
 }

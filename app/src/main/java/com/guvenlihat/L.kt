@@ -1,0 +1,126 @@
+package com.guvenlihat
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.os.Bundle
+import android.view.View
+import org.json.JSONObject
+import java.util.Locale
+
+/**
+ * Uygulama dili. Kodda metinler Türkçe durur ve tr("...") ile sarılır; karşılıkları
+ * assets/lang/<kod>.json içindedir (anahtar = Türkçe metin). Karşılığı olmayan metin önce
+ * İngilizceye, o da yoksa Türkçeye düşer. Aynı Türkçe sözcük iki anlama geliyorsa anahtarın
+ * sonuna "§not" eklenir; not ekranda görünmez.
+ */
+object L {
+    class Lang(val code: String, val flag: String, val name: String, val country: String)
+
+    /** Seçim ekranındaki sıra. Dil adları kendi dilinde yazılır, çevrilmez. */
+    val LANGS = listOf(
+        Lang("en", "🇬🇧", "English", "GB"),
+        Lang("de", "🇩🇪", "Deutsch", "DE"),
+        Lang("es", "🇪🇸", "Español", "ES"),
+        Lang("it", "🇮🇹", "Italiano", "IT"),
+        Lang("pt", "🇵🇹", "Português", "PT"),
+        Lang("ar", "🇸🇦", "العربية", "SA"),
+        Lang("ur", "🇵🇰", "اردو", "PK"),
+        Lang("ja", "🇯🇵", "日本語", "JP"),
+        Lang("ko", "🇰🇷", "한국어", "KR"),
+        Lang("tr", "🇹🇷", "Türkçe", "TR"),
+    )
+
+    @Volatile
+    var code: String = "tr"
+        private set
+
+    @Volatile
+    private var table: Map<String, String> = emptyMap()
+
+    @Volatile
+    private var fallback: Map<String, String> = emptyMap()
+
+    private val PLACEHOLDER = Regex("\\{(\\d)\\}")
+    private val NUMBER_LIKE = Regex("[+\\d][\\d ()./-]{4,}")
+
+    val current: Lang get() = LANGS.firstOrNull { it.code == code } ?: LANGS.last()
+    val rtl: Boolean get() = code == "ar" || code == "ur"
+
+    /** Tarih ve saatler: Arapça ve Urducada da 0-9 rakamları kullanılsın. */
+    val locale: Locale
+        get() = if (rtl) Locale.forLanguageTag("$code-u-nu-latn") else Locale(code, current.country)
+
+    fun init(app: Application) {
+        load(app, Prefs(app).language.ifEmpty { defaultFor(app) })
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: Activity, state: Bundle?) = apply(a)
+            override fun onActivityStarted(a: Activity) {}
+            override fun onActivityResumed(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, s: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
+    }
+
+    /** Seçim yapılmadıysa: deneme sürümünde İngilizce; güncelleyen kullanıcıda Türkçe; yoksa telefonun dili. */
+    private fun defaultFor(ctx: Context): String {
+        if (BuildConfig.LEGACY) return "tr"
+        if (BuildConfig.LANG_TEST) return "en"
+        if (Prefs(ctx).consentAt > 0L) return "tr"
+        val phone = Locale.getDefault().language
+        return if (LANGS.any { it.code == phone }) phone else "en"
+    }
+
+    fun choose(ctx: Context, newCode: String) {
+        Prefs(ctx).language = newCode
+        load(ctx, newCode)
+        CallNotification.createChannels(ctx)
+        if (Prefs(ctx).announceCaller) CallerAnnouncer.reload(ctx)
+    }
+
+    private fun load(ctx: Context, newCode: String) {
+        table = read(ctx, newCode)
+        fallback = if (newCode == "tr" || newCode == "en") emptyMap() else read(ctx, "en")
+        code = newCode
+    }
+
+    private fun read(ctx: Context, c: String): Map<String, String> {
+        if (c == "tr") return emptyMap()
+        return try {
+            val json = JSONObject(ctx.assets.open("lang/$c.json").bufferedReader().use { it.readText() })
+            val out = HashMap<String, String>(json.length() * 2)
+            for (k in json.keys()) out[k] = json.getString(k)
+            out
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    /** Yazı yönü ve sistem parçaları (takvim, pencere düzeni) seçilen dile uysun. */
+    @Suppress("DEPRECATION")
+    private fun apply(a: Activity) {
+        try {
+            val conf = android.content.res.Configuration(a.resources.configuration)
+            conf.setLocale(locale)
+            conf.setLayoutDirection(locale)
+            a.resources.updateConfiguration(conf, a.resources.displayMetrics)
+            a.window.decorView.layoutDirection = if (rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        } catch (e: Exception) {
+        }
+    }
+
+    fun text(key: String, args: Array<out Any?>): String {
+        val raw = table[key] ?: fallback[key] ?: key.substringBefore('§')
+        if (args.isEmpty()) return raw
+        return PLACEHOLDER.replace(raw) { m ->
+            val v = args.getOrNull(m.groupValues[1].toInt())?.toString() ?: ""
+            // Sağdan sola yazıda telefon numarasının basamakları yer değiştirmesin
+            if (rtl && NUMBER_LIKE.matches(v)) "\u2066$v\u2069" else v
+        }
+    }
+}
+
+/** Türkçe metnin seçili dildeki karşılığı. {0}, {1}... yerine sırayla args gelir. */
+fun tr(key: String, vararg args: Any?): String = L.text(key, args)
